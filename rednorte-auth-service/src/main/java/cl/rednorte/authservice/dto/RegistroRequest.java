@@ -33,4 +33,7 @@ public class RegistroRequest {
 
     @NotNull(message = "El rol es obligatorio")
     private Rol rol;
+
+    @NotBlank(message = "El token reCAPTCHA es obligatorio")
+    private String recaptchaToken;
 }

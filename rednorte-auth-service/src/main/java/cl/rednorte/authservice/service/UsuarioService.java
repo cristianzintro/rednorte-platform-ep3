@@ -17,13 +17,17 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RecaptchaService recaptchaService;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, RecaptchaService recaptchaService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.recaptchaService = recaptchaService;
     }
 
     public AuthResponse registrarUsuario(RegistroRequest request) {
+        validarRecaptcha(request.getRecaptchaToken());
+
         String rutNormalizado = normalizarRut(request.getRut());
         String emailNormalizado = request.getEmail().trim().toLowerCase();
 
@@ -52,6 +56,8 @@ public class UsuarioService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        validarRecaptcha(request.getRecaptchaToken());
+
         String identificador = request.getIdentificador().trim().toLowerCase();
         String rutNormalizado = normalizarRut(identificador);
 
@@ -105,5 +111,11 @@ public class UsuarioService {
         return rut == null
                 ? null
                 : rut.trim().replace(".", "").replace(" ", "").toUpperCase();
+    }
+
+    private void validarRecaptcha(String recaptchaToken) {
+        if (!recaptchaService.validarToken(recaptchaToken)) {
+            throw new RuntimeException("reCAPTCHA invalido o expirado");
+        }
     }
 }

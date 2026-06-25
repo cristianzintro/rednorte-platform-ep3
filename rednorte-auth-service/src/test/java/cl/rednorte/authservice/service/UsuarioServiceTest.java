@@ -30,6 +30,9 @@ class UsuarioServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private RecaptchaService recaptchaService;
+
     @InjectMocks
     private UsuarioService usuarioService;
 
@@ -44,7 +47,9 @@ class UsuarioServiceTest {
         request.setTelefono("912345678");
         request.setFechaNacimiento(LocalDate.of(2000, 1, 1));
         request.setRol(Rol.PACIENTE);
+        request.setRecaptchaToken("TOKEN_VALIDO");
 
+        when(recaptchaService.validarToken("TOKEN_VALIDO")).thenReturn(true);
         when(usuarioRepository.existsByRut("80111224-5")).thenReturn(false);
         when(usuarioRepository.existsByEmail("paciente.prueba@rednorte.cl")).thenReturn(false);
         when(passwordEncoder.encode("123456")).thenReturn("PASSWORD_ENCRIPTADA");
@@ -71,6 +76,7 @@ class UsuarioServiceTest {
         LoginRequest request = new LoginRequest();
         request.setIdentificador("paciente.prueba@rednorte.cl");
         request.setPassword("123456");
+        request.setRecaptchaToken("TOKEN_VALIDO");
 
         Usuario usuario = Usuario.builder()
                 .id(1L)
@@ -83,6 +89,7 @@ class UsuarioServiceTest {
                 .estado(EstadoUsuario.ACTIVO)
                 .build();
 
+        when(recaptchaService.validarToken("TOKEN_VALIDO")).thenReturn(true);
         when(usuarioRepository.findByEmailOrRut(
                 "paciente.prueba@rednorte.cl",
                 "PACIENTEPRUEBA@REDNORTECL"
@@ -103,6 +110,7 @@ class UsuarioServiceTest {
         LoginRequest request = new LoginRequest();
         request.setIdentificador("paciente.prueba@rednorte.cl");
         request.setPassword("incorrecta");
+        request.setRecaptchaToken("TOKEN_VALIDO");
 
         Usuario usuario = Usuario.builder()
                 .id(1L)
@@ -115,6 +123,7 @@ class UsuarioServiceTest {
                 .estado(EstadoUsuario.ACTIVO)
                 .build();
 
+        when(recaptchaService.validarToken("TOKEN_VALIDO")).thenReturn(true);
         when(usuarioRepository.findByEmailOrRut(
                 "paciente.prueba@rednorte.cl",
                 "PACIENTEPRUEBA@REDNORTECL"
@@ -127,5 +136,22 @@ class UsuarioServiceTest {
         });
 
         assertEquals("Password incorrecta", exception.getMessage());
+    }
+
+    @Test
+    void login_deberiaLanzarErrorCuandoRecaptchaEsInvalido() {
+        LoginRequest request = new LoginRequest();
+        request.setIdentificador("paciente.prueba@rednorte.cl");
+        request.setPassword("123456");
+        request.setRecaptchaToken("TOKEN_INVALIDO");
+
+        when(recaptchaService.validarToken("TOKEN_INVALIDO")).thenReturn(false);
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            usuarioService.login(request);
+        });
+
+        assertEquals("reCAPTCHA invalido o expirado", exception.getMessage());
+        verifyNoInteractions(usuarioRepository, passwordEncoder);
     }
 }

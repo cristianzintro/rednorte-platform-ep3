@@ -1,10 +1,14 @@
 import { useState } from "react";
+import ReCAPTCHA from "react-google-recaptcha";
+
+const RECAPTCHA_SITE_KEY = "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI";
 
 function Login({ apiUrl, userType, onLoginSuccess, onGoRegister, onBack }) {
   const [loginData, setLoginData] = useState({
     identificador: "",
     password: "",
   });
+  const [recaptchaToken, setRecaptchaToken] = useState("");
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
@@ -21,13 +25,21 @@ function Login({ apiUrl, userType, onLoginSuccess, onGoRegister, onBack }) {
     setMensaje("");
     setError("");
 
+    if (!recaptchaToken) {
+      setError("Debes completar el reCAPTCHA antes de ingresar");
+      return;
+    }
+
     try {
       const response = await fetch(`${apiUrl}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(loginData),
+        body: JSON.stringify({
+          ...loginData,
+          recaptchaToken,
+        }),
       });
 
       if (!response.ok) {
@@ -76,6 +88,12 @@ function Login({ apiUrl, userType, onLoginSuccess, onGoRegister, onBack }) {
             value={loginData.password}
             onChange={handleChange}
             required
+          />
+
+          <ReCAPTCHA
+            sitekey={RECAPTCHA_SITE_KEY}
+            onChange={(token) => setRecaptchaToken(token || "")}
+            onExpired={() => setRecaptchaToken("")}
           />
 
           <button className="btn" type="submit">

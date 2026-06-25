@@ -12,4 +12,7 @@ public class LoginRequest {
 
     @NotBlank(message = "La password es obligatoria")
     private String password;
+
+    @NotBlank(message = "El token reCAPTCHA es obligatorio")
+    private String recaptchaToken;
 }
