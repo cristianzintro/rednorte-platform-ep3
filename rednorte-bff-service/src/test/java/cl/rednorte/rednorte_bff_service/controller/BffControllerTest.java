@@ -13,7 +13,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class BffControllerTest {
@@ -25,35 +26,54 @@ class BffControllerTest {
         ResponseEntity<String> response = controller.health();
 
         assertEquals(200, response.getStatusCode().value());
-        assertEquals("BFF RedNorte activo en puerto 8080", response.getBody());
+        assertEquals(
+                "BFF RedNorte activo en puerto 8080",
+                response.getBody()
+        );
     }
 
     @Test
     void redirigirAuth_deberiaEnviarPeticionAAuthService() {
         ServiciosRedNorteProperties servicios = crearServiciosProperties();
-
         RestTemplate restTemplateMock = mock(RestTemplate.class);
 
         BffProxyController controller = new BffProxyController(servicios);
-        ReflectionTestUtils.setField(controller, "restTemplate", restTemplateMock);
+        ReflectionTestUtils.setField(
+                controller,
+                "restTemplate",
+                restTemplateMock
+        );
 
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/login");
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("POST", "/api/auth/login");
 
-        byte[] cuerpo = "{\"identificador\":\"admin.rednorte@rednorte.cl\",\"password\":\"123456\"}"
-                .getBytes(StandardCharsets.UTF_8);
+        byte[] cuerpo = """
+                {
+                  "identificador":"admin.rednorte@rednorte.cl",
+                  "password":"123456"
+                }
+                """.getBytes(StandardCharsets.UTF_8);
 
         when(restTemplateMock.exchange(
                 eq(URI.create("http://localhost:8085/api/auth/login")),
                 eq(HttpMethod.POST),
                 any(HttpEntity.class),
                 eq(byte[].class)
-        )).thenReturn(ResponseEntity.ok("login ok".getBytes(StandardCharsets.UTF_8)));
+        )).thenReturn(
+                ResponseEntity.ok(
+                        "login ok".getBytes(StandardCharsets.UTF_8)
+                )
+        );
 
-        ResponseEntity<byte[]> response = controller.redirigirAuth(request, cuerpo);
+        ResponseEntity<byte[]> response =
+                controller.redirigirAuth(request, cuerpo);
 
         assertEquals(200, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("login ok", new String(response.getBody(), StandardCharsets.UTF_8));
+        assertEquals(
+                "login ok",
+                new String(response.getBody(), StandardCharsets.UTF_8)
+        );
 
         verify(restTemplateMock, times(1)).exchange(
                 eq(URI.create("http://localhost:8085/api/auth/login")),
@@ -66,29 +86,141 @@ class BffControllerTest {
     @Test
     void redirigirListaEspera_deberiaEnviarPeticionAListaEsperaService() {
         ServiciosRedNorteProperties servicios = crearServiciosProperties();
-
         RestTemplate restTemplateMock = mock(RestTemplate.class);
 
         BffProxyController controller = new BffProxyController(servicios);
-        ReflectionTestUtils.setField(controller, "restTemplate", restTemplateMock);
+        ReflectionTestUtils.setField(
+                controller,
+                "restTemplate",
+                restTemplateMock
+        );
 
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/solicitudes");
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("GET", "/api/solicitudes");
 
         when(restTemplateMock.exchange(
-                eq(URI.create("http://localhost:8082/api/solicitudes")),
+                eq(URI.create(
+                        "http://localhost:8082/api/solicitudes"
+                )),
                 eq(HttpMethod.GET),
                 any(HttpEntity.class),
                 eq(byte[].class)
-        )).thenReturn(ResponseEntity.ok("[]".getBytes(StandardCharsets.UTF_8)));
+        )).thenReturn(
+                ResponseEntity.ok(
+                        "[]".getBytes(StandardCharsets.UTF_8)
+                )
+        );
 
-        ResponseEntity<byte[]> response = controller.redirigirListaEspera(request, null);
+        ResponseEntity<byte[]> response =
+                controller.redirigirListaEspera(request, null);
 
         assertEquals(200, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("[]", new String(response.getBody(), StandardCharsets.UTF_8));
+        assertEquals(
+                "[]",
+                new String(response.getBody(), StandardCharsets.UTF_8)
+        );
 
         verify(restTemplateMock, times(1)).exchange(
-                eq(URI.create("http://localhost:8082/api/solicitudes")),
+                eq(URI.create(
+                        "http://localhost:8082/api/solicitudes"
+                )),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                eq(byte[].class)
+        );
+    }
+
+    @Test
+    void redirigirReasignacion_deberiaEnviarPeticionAReasignacionService() {
+        ServiciosRedNorteProperties servicios = crearServiciosProperties();
+        RestTemplate restTemplateMock = mock(RestTemplate.class);
+
+        BffProxyController controller = new BffProxyController(servicios);
+        ReflectionTestUtils.setField(
+                controller,
+                "restTemplate",
+                restTemplateMock
+        );
+
+        MockHttpServletRequest request =
+                new MockHttpServletRequest(
+                        "GET",
+                        "/api/reasignaciones"
+                );
+
+        when(restTemplateMock.exchange(
+                eq(URI.create(
+                        "http://localhost:8083/api/reasignaciones"
+                )),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                eq(byte[].class)
+        )).thenReturn(
+                ResponseEntity.ok(
+                        "[]".getBytes(StandardCharsets.UTF_8)
+                )
+        );
+
+        ResponseEntity<byte[]> response =
+                controller.redirigirReasignacion(request, null);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(
+                "[]",
+                new String(response.getBody(), StandardCharsets.UTF_8)
+        );
+
+        verify(restTemplateMock, times(1)).exchange(
+                eq(URI.create(
+                        "http://localhost:8083/api/reasignaciones"
+                )),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                eq(byte[].class)
+        );
+    }
+
+    @Test
+    void redirigirListaEspera_deberiaConservarQueryString() {
+        ServiciosRedNorteProperties servicios = crearServiciosProperties();
+        RestTemplate restTemplateMock = mock(RestTemplate.class);
+
+        BffProxyController controller = new BffProxyController(servicios);
+        ReflectionTestUtils.setField(
+                controller,
+                "restTemplate",
+                restTemplateMock
+        );
+
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("GET", "/api/solicitudes");
+
+        request.setQueryString("estado=PENDIENTE");
+
+        when(restTemplateMock.exchange(
+                eq(URI.create(
+                        "http://localhost:8082/api/solicitudes?estado=PENDIENTE"
+                )),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                eq(byte[].class)
+        )).thenReturn(
+                ResponseEntity.ok(
+                        "[]".getBytes(StandardCharsets.UTF_8)
+                )
+        );
+
+        ResponseEntity<byte[]> response =
+                controller.redirigirListaEspera(request, null);
+
+        assertEquals(200, response.getStatusCode().value());
+
+        verify(restTemplateMock, times(1)).exchange(
+                eq(URI.create(
+                        "http://localhost:8082/api/solicitudes?estado=PENDIENTE"
+                )),
                 eq(HttpMethod.GET),
                 any(HttpEntity.class),
                 eq(byte[].class)
@@ -96,11 +228,26 @@ class BffControllerTest {
     }
 
     private ServiciosRedNorteProperties crearServiciosProperties() {
-        ServiciosRedNorteProperties servicios = new ServiciosRedNorteProperties();
+        ServiciosRedNorteProperties servicios =
+                new ServiciosRedNorteProperties();
 
-        ReflectionTestUtils.setField(servicios, "authUrl", "http://localhost:8085");
-        ReflectionTestUtils.setField(servicios, "listaEsperaUrl", "http://localhost:8082");
-        ReflectionTestUtils.setField(servicios, "reasignacionUrl", "http://localhost:8083");
+        ReflectionTestUtils.setField(
+                servicios,
+                "authUrl",
+                "http://localhost:8085"
+        );
+
+        ReflectionTestUtils.setField(
+                servicios,
+                "listaEsperaUrl",
+                "http://localhost:8082"
+        );
+
+        ReflectionTestUtils.setField(
+                servicios,
+                "reasignacionUrl",
+                "http://localhost:8083"
+        );
 
         return servicios;
     }

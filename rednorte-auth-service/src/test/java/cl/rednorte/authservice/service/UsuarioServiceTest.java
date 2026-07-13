@@ -3,6 +3,7 @@ package cl.rednorte.authservice.service;
 import cl.rednorte.authservice.dto.AuthResponse;
 import cl.rednorte.authservice.dto.LoginRequest;
 import cl.rednorte.authservice.dto.RegistroRequest;
+import cl.rednorte.authservice.dto.UsuarioResponse;
 import cl.rednorte.authservice.model.EstadoUsuario;
 import cl.rednorte.authservice.model.Rol;
 import cl.rednorte.authservice.model.Usuario;
@@ -51,8 +52,10 @@ class UsuarioServiceTest {
 
         when(recaptchaService.validarToken("TOKEN_VALIDO")).thenReturn(true);
         when(usuarioRepository.existsByRut("80111224-5")).thenReturn(false);
-        when(usuarioRepository.existsByEmail("paciente.prueba@rednorte.cl")).thenReturn(false);
-        when(passwordEncoder.encode("123456")).thenReturn("PASSWORD_ENCRIPTADA");
+        when(usuarioRepository.existsByEmail("paciente.prueba@rednorte.cl"))
+                .thenReturn(false);
+        when(passwordEncoder.encode("123456"))
+                .thenReturn("PASSWORD_ENCRIPTADA");
 
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> {
             Usuario usuario = invocation.getArgument(0);
@@ -95,7 +98,10 @@ class UsuarioServiceTest {
                 "PACIENTEPRUEBA@REDNORTECL"
         )).thenReturn(Optional.of(usuario));
 
-        when(passwordEncoder.matches("123456", "PASSWORD_ENCRIPTADA")).thenReturn(true);
+        when(passwordEncoder.matches(
+                "123456",
+                "PASSWORD_ENCRIPTADA"
+        )).thenReturn(true);
 
         AuthResponse response = usuarioService.login(request);
 
@@ -129,11 +135,15 @@ class UsuarioServiceTest {
                 "PACIENTEPRUEBA@REDNORTECL"
         )).thenReturn(Optional.of(usuario));
 
-        when(passwordEncoder.matches("incorrecta", "PASSWORD_ENCRIPTADA")).thenReturn(false);
+        when(passwordEncoder.matches(
+                "incorrecta",
+                "PASSWORD_ENCRIPTADA"
+        )).thenReturn(false);
 
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            usuarioService.login(request);
-        });
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> usuarioService.login(request)
+        );
 
         assertEquals("Password incorrecta", exception.getMessage());
     }
@@ -145,13 +155,53 @@ class UsuarioServiceTest {
         request.setPassword("123456");
         request.setRecaptchaToken("TOKEN_INVALIDO");
 
-        when(recaptchaService.validarToken("TOKEN_INVALIDO")).thenReturn(false);
+        when(recaptchaService.validarToken("TOKEN_INVALIDO"))
+                .thenReturn(false);
 
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            usuarioService.login(request);
-        });
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> usuarioService.login(request)
+        );
 
-        assertEquals("reCAPTCHA invalido o expirado", exception.getMessage());
+        assertEquals(
+                "reCAPTCHA invalido o expirado",
+                exception.getMessage()
+        );
+
         verifyNoInteractions(usuarioRepository, passwordEncoder);
+    }
+
+    @Test
+    void buscarPorId_deberiaRetornarUsuarioCuandoExiste() {
+        Usuario usuario = Usuario.builder()
+                .id(1L)
+                .rut("80111224-5")
+                .nombre("Paciente")
+                .apellido("Prueba")
+                .email("paciente.prueba@rednorte.cl")
+                .telefono("912345678")
+                .fechaNacimiento(LocalDate.of(2000, 1, 1))
+                .rol(Rol.PACIENTE)
+                .estado(EstadoUsuario.ACTIVO)
+                .build();
+
+        when(usuarioRepository.findById(1L))
+                .thenReturn(Optional.of(usuario));
+
+        UsuarioResponse response = usuarioService.buscarPorId(1L);
+
+        assertNotNull(response);
+        assertEquals(1L, response.getId());
+        assertEquals("80111224-5", response.getRut());
+        assertEquals("Paciente", response.getNombre());
+        assertEquals("Prueba", response.getApellido());
+        assertEquals(
+                "paciente.prueba@rednorte.cl",
+                response.getEmail()
+        );
+        assertEquals(Rol.PACIENTE, response.getRol());
+        assertEquals(EstadoUsuario.ACTIVO, response.getEstado());
+
+        verify(usuarioRepository, times(1)).findById(1L);
     }
 }
